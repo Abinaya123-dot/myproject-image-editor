@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🖼️ Image Editor Tool</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Poppins',sans-serif;}
+body{background:lightgrey;color:white;min-height:100vh;display:flex;flex-direction:column;}
+
+nav{background:#bd92e8;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;}
+nav .logo{display:flex;align-items:center;gap:10px;}
+nav .logo img{height:40px;width:40px;border-radius:5px;}
+nav h1{font-size:1.5em;}
+nav ul{list-style:none;display:flex;gap:20px;}
+nav ul li{display:flex;align-items:center;}
+nav ul li a,nav ul li button{color:white;text-decoration:none;font-weight:500;background:none;border:none;cursor:pointer;}
+nav ul li a:hover,nav ul li button:hover{text-decoration:underline;}
+
+.login-container{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.login-box{background:rgba(0,0,0,0.7);padding:40px;border-radius:10px;width:350px;text-align:center;}
+.login-box h2{color:#f39c12;margin-bottom:20px;}
+.login-box input{width:100%;padding:10px;margin:8px 0;border:none;border-radius:6px;}
+.login-box button{width:100%;margin-top:10px;background:#1abc9c;color:white;padding:10px;border:none;border-radius:6px;font-weight:bold;cursor:pointer;}
+.login-box button:hover{background:#16a085;}
+.toggle{margin-top:10px;color:#1abc9c;cursor:pointer;text-decoration:underline;}
+
+.hero{text-align:center;padding:40px 20px;background:lightgray;}
+.hero h2{font-size:3em;color:#f39c12;margin-bottom:10px;}
+.hero p{font-size:1.2em;margin-bottom:20px;color:brown}
+
+.editor-container{display:flex;flex:1;gap:20px;padding:20px;max-width:1400px;margin:20px auto;background:hsla(0,0%,0%,0.563);border-radius:12px;align-items:flex-start;}
+.canvas-area{flex:1.5;display:flex;justify-content:center;align-items:center;background:#00000044;border-radius:10px;min-height:600px;position:relative;overflow:hidden;}
+canvas{max-width:100%;max-height:100%;border-radius:10px;cursor:crosshair;background:rgba(255,255,255,0.1);}
+#cropRect{border:2px dashed #1abc9c;position:absolute;display:none;pointer-events:none;}
+
+.controls, .filters{flex:1;display:flex;flex-direction:column;gap:20px;}
+.controls h3, .filters h3{text-align:center;color:#f39c12;font-size:1.4em;}
+
+.tool-grid, .filter-grid{background:rgba(0,0,0,0.4);padding:15px;border-radius:8px;}
+.tool-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.tool-grid label{grid-column:span 2;font-weight:600;margin-bottom:4px;}
+.tool-grid input[type=file]{background:#333;color:white;border:none;padding:6px;border-radius:5px;width:100%;}
+.tool-grid button{padding:10px;border:none;border-radius:8px;background:#1abc9c;color:white;font-weight:bold;cursor:pointer;transition:0.3s;}
+.tool-grid button:hover{background:#16a085;}
+
+.filter-grid{display:flex;flex-direction:column;gap:15px;}
+.filter-grid label{font-weight:600;color:#f39c12;}
+.filter-grid input[type=range]{width:100%;cursor:pointer;}
+
+.zoom-controls{display:flex;justify-content:center;gap:10px;}
+.zoom-controls button{padding:10px 15px;border:none;border-radius:8px;background:#1abc9c;color:white;font-weight:bold;cursor:pointer;transition:0.3s;}
+.zoom-controls button:hover{background:#16a085;}
+
+.compress-controls{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:10px;}
+.compress-controls button{padding:8px 12px;border:none;border-radius:6px;background:#1abc9c;color:white;font-weight:bold;cursor:pointer;transition:0.3s;}
+.compress-controls button:hover{background:#16a085;}
+.compress-value{font-weight:bold;color:#f39c12;}
+
+select,button.download-btn{padding:10px;border:none;border-radius:8px;background:#1abc9c;color:white;font-weight:bold;cursor:pointer;transition:0.3s;width:100%;}
+select:hover,button.download-btn:hover{background:#16a085;}
+
+footer{background:#bd92e8;text-align:center;padding:15px 20px;font-size:0.9em;}
+.social-icons a{color:white;margin:0 10px;font-size:1.2em;text-decoration:none;}
+
+@media(max-width:768px){
+  .editor-container{flex-direction:column;}
+  .canvas-area{min-height:300px;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <img src="images/download.png" alt="Logo">
+    <h1>Image Editor</h1>
+  </div>
+  <ul>
+    <li><a href="#">Home</a></li>
+    <li><a href="#">Editor</a></li>
+    <li id="welcomeUser" style="display:none;">👋 Welcome, <span id="usernameDisplay"></span></li>
+    <li><button id="logoutBtn" style="display:none;">Logout</button></li>
+  </ul>
+</nav>
+
+<div class="login-container" id="loginSection">
+  <div class="login-box">
+    <h2 id="loginTitle">Login</h2>
+    <input type="text" id="loginUser" placeholder="Enter username" required>
+    <input type="password" id="loginPass" placeholder="Enter password" required>
+    <button id="loginBtn">Login</button>
+    <p class="toggle" id="toggleMode">Don't have an account? Sign up</p>
+  </div>
+</div>
+
+<div id="mainContent" style="display:none;">
+  <div class="hero">
+    <h2>🖼️ Image Editor Tool</h2>
+    <p>Upload, crop, zoom, merge, rotate and apply filters — welcome <b id="userHero"></b>!</p>
+  </div>
+
+  <div class="editor-container">
+    <div class="filters">
+      <h3>🎨 Filters</h3>
+      <div class="filter-grid">
+        <label>Brightness</label><input type="range" id="brightness" min="0" max="200" value="100">
+        <label>Contrast</label><input type="range" id="contrast" min="0" max="200" value="100">
+        <label>Saturation</label><input type="range" id="saturate" min="0" max="200" value="100">
+        <label>Grayscale</label><input type="range" id="grayscale" min="0" max="100" value="0">
+        <label>Sepia</label><input type="range" id="sepia" min="0" max="100" value="0">
+        <label>Hue Rotate</label><input type="range" id="hue" min="0" max="360" value="0">
+        <label>Blur</label><input type="range" id="blur" min="0" max="10" value="0">
+      </div>
+    </div>
+
+    <div class="canvas-area">
+      <canvas id="canvas"></canvas>
+      <div id="cropRect"></div>
+    </div>
+
+    <div class="controls">
+      <h3>🧰 Tools</h3>
+      <div class="tool-grid">
+        <label>Upload Image 1</label><input type="file" id="upload1" accept="image/*">
+        <label>Upload Image 2</label><input type="file" id="upload2" accept="image/*">
+        <button id="mergeBtn">Merge</button>
+        <button id="reset">Reset</button>
+        <button id="rotateLeft">⟲ Rotate Left</button>
+        <button id="rotateRight">⟳ Rotate Right</button>
+        <button id="crop">✂ Crop Selected Area</button>
+
+        <label>📉 Reduce Size (KB)</label>
+        <div class="compress-controls">
+          <button id="compressMinus">-</button>
+          <span class="compress-value" id="compressValue">800</span>
+          <button id="compressPlus">+</button>
+        </div>
+
+        <button id="save">💾 Save</button>
+      </div>
+
+      <h3>🔍 Zoom</h3>
+      <div class="zoom-controls">
+        <button id="zoomIn">Zoom In</button>
+        <button id="zoomOut">Zoom Out</button>
+      </div>
+
+      <label>Download Format</label>
+      <select id="downloadFormat">
+        <option value="jpeg">JPEG</option>
+        <option value="png">PNG</option>
+        <option value="jpg">JPG</option>
+      </select>
+      <button class="download-btn" id="download">Download</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  &copy; 2025 Image Editor Tools. All rights reserved.
+  <div class="social-icons">
+    <a href="#">🌐</a>
+    <a href="#">🐦</a>
+    <a href="#">📘</a>
+    <a href="#">📸</a>
+  </div>
+</footer>
+
+<script>
+/* LOGIN SYSTEM */
+const loginSection=document.getElementById("loginSection");
+const mainContent=document.getElementById("mainContent");
+const loginBtn=document.getElementById("loginBtn");
+const toggleMode=document.getElementById("toggleMode");
+const loginTitle=document.getElementById("loginTitle");
+const logoutBtn=document.getElementById("logoutBtn");
+const welcomeUser=document.getElementById("welcomeUser");
+const usernameDisplay=document.getElementById("usernameDisplay");
+const userHero=document.getElementById("userHero");
+let isSignup=false;
+
+toggleMode.onclick=()=>{isSignup=!isSignup;loginTitle.textContent=isSignup?"Sign Up":"Login";
+toggleMode.textContent=isSignup?"Already have an account? Login":"Don't have an account? Sign up";loginBtn.textContent=isSignup?"Sign Up":"Login";};
+
+loginBtn.onclick=()=>{const u=document.getElementById("loginUser").value.trim();const p=document.getElementById("loginPass").value.trim();if(!u||!p)return alert("Please fill all fields!");
+if(isSignup){localStorage.setItem("user_"+u,p);alert("Account created!");isSignup=false;toggleMode.click();}else{const s=localStorage.getItem("user_"+u);if(s===p){localStorage.setItem("loggedInUser",u);showEditor(u);}else alert("Invalid credentials!");}};
+
+logoutBtn.onclick=()=>{localStorage.removeItem("loggedInUser");location.reload();};
+function showEditor(u){loginSection.style.display="none";mainContent.style.display="block";logoutBtn.style.display="inline";welcomeUser.style.display="flex";usernameDisplay.textContent=u;userHero.textContent=u;}
+window.onload=()=>{const l=localStorage.getItem("loggedInUser");if(l)showEditor(l);} ;
+
+/* IMAGE EDITOR */
+const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
+const upload1=document.getElementById("upload1"),upload2=document.getElementById("upload2");
+const mergeBtn=document.getElementById("mergeBtn"),resetBtn=document.getElementById("reset");
+const rotateLeftBtn=document.getElementById("rotateLeft"),rotateRightBtn=document.getElementById("rotateRight");
+const cropBtn=document.getElementById("crop"),downloadBtn=document.getElementById("download"),downloadFormat=document.getElementById("downloadFormat");
+const zoomInBtn=document.getElementById("zoomIn"),zoomOutBtn=document.getElementById("zoomOut"),saveBtn=document.getElementById("save");
+const compressMinus=document.getElementById("compressMinus"),compressPlus=document.getElementById("compressPlus"),compressValue=document.getElementById("compressValue");
+
+let images=[],zoomLevel=1;
+let filters={brightness:100,contrast:100,saturate:100,grayscale:0,sepia:0,hue:0,blur:0};
+let compression=0.8; 
+
+upload1.onchange=e=>loadImage(e.target.files[0],0);
+upload2.onchange=e=>loadImage(e.target.files[0],1);
+
+function loadImage(file,index){
+  if(file){
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.src=reader.result;
+      img.onload=()=>{images[index]={img:img,rotation:0};drawCanvas();};
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function drawCanvas(){
+  if(!images.length)return;
+  let totalWidth=images.reduce((a,i)=>i?a+i.img.width:a,0);
+  let maxHeight=Math.max(...images.map(i=>i?i.img.height:400));
+  canvas.width=totalWidth;canvas.height=maxHeight;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();ctx.scale(zoomLevel,zoomLevel);ctx.filter=getFilterString();
+  let x=0;
+  images.forEach(i=>{if(i){ctx.save();ctx.translate(x+i.img.width/2,i.img.height/2);ctx.rotate(i.rotation*Math.PI/180);ctx.drawImage(i.img,-i.img.width/2,-i.img.height/2);ctx.restore();x+=i.img.width;}});ctx.restore();
+}
+
+function getFilterString(){const f=filters;return `brightness(${f.brightness}%) contrast(${f.contrast}%) saturate(${f.saturate}%) grayscale(${f.grayscale}%) sepia(${f.sepia}%) hue-rotate(${f.hue}deg) blur(${f.blur}px)`;}
+['brightness','contrast','saturate','grayscale','sepia','hue','blur'].forEach(id=>{document.getElementById(id).addEventListener('input',e=>{filters[id]=parseFloat(e.target.value);drawCanvas();});});
+zoomInBtn.onclick=()=>{zoomLevel=Math.min(3,zoomLevel+0.2);drawCanvas();};
+zoomOutBtn.onclick=()=>{zoomLevel=Math.max(0.4,zoomLevel-0.2);drawCanvas();};
+resetBtn.onclick=()=>{zoomLevel=1;images.forEach(i=>{if(i)i.rotation=0;});filters={brightness:100,contrast:100,saturate:100,grayscale:0,sepia:0,hue:0,blur:0};
+document.querySelectorAll('.filter-grid input[type=range]').forEach(r=>r.value=filters[r.id]||0);drawCanvas();};
+rotateLeftBtn.onclick=()=>{images.forEach(i=>{if(i)i.rotation-=90;});drawCanvas();};
+rotateRightBtn.onclick=()=>{images.forEach(i=>{if(i)i.rotation+=90;});drawCanvas();};
+mergeBtn.onclick=()=>{if(images[0]&&images[1])drawCanvas();else alert("Please upload both images!");};
+
+/* DRAGGABLE CROP */
+const cropRect = document.getElementById("cropRect");
+let isDragging = false;
+let startX, startY, rectX = 0, rectY = 0, rectW = 0, rectH = 0;
+
+canvas.addEventListener("mousedown", e => {
+  const rect = canvas.getBoundingClientRect();
+  startX = e.clientX - rect.left;
+  startY = e.clientY - rect.top;
+  isDragging = true;
+  cropRect.style.display = "block";
+  cropRect.style.left = startX + "px";
+  cropRect.style.top = startY + "px";
+  cropRect.style.width = "0px";
+  cropRect.style.height = "0px";
+});
+
+canvas.addEventListener("mousemove", e => {
+  if (!isDragging) return;
+  const rect = canvas.getBoundingClientRect();
+  let currentX = e.clientX - rect.left;
+  let currentY = e.clientY - rect.top;
+  rectX = Math.min(startX, currentX);
+  rectY = Math.min(startY, currentY);
+  rectW = Math.abs(currentX - startX);
+  rectH = Math.abs(currentY - startY);
+  cropRect.style.left = rectX + "px";
+  cropRect.style.top = rectY + "px";
+  cropRect.style.width = rectW + "px";
+  cropRect.style.height = rectH + "px";
+});
+
+canvas.addEventListener("mouseup", () => { isDragging = false; });
+
+cropBtn.onclick = () => {
+  if (rectW === 0 || rectH === 0) return alert("Please select an area to crop!");
+  const scaleX = canvas.width / canvas.getBoundingClientRect().width;
+  const scaleY = canvas.height / canvas.getBoundingClientRect().height;
+  const cropX = rectX * scaleX;
+  const cropY = rectY * scaleY;
+  const cropWidth = rectW * scaleX;
+  const cropHeight = rectH * scaleY;
+
+  const imgData = ctx.getImageData(cropX, cropY, cropWidth, cropHeight);
+  canvas.width = cropWidth;
+  canvas.height = cropHeight;
+  ctx.putImageData(imgData, 0, 0);
+
+  cropRect.style.display = "none";
+  rectW = rectH = 0;
+};
+
+/* Compression & Save */
+function applyCompression(){if(!canvas.width)return;const scaleFactor=compression;const tempCanvas=document.createElement('canvas');const tempCtx=tempCanvas.getContext('2d');tempCanvas.width=Math.max(1,Math.floor(canvas.width*scaleFactor));tempCanvas.height=Math.max(1,Math.floor(canvas.height*scaleFactor));tempCtx.drawImage(canvas,0,0,tempCanvas.width,tempCanvas.height);canvas.width=tempCanvas.width;canvas.height=tempCanvas.height;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(tempCanvas,0,0,canvas.width,canvas.height);}
+compressMinus.onclick=()=>{compression=Math.max(0.1,compression-0.1);compressValue.textContent=Math.round(compression*1000);applyCompression();}
+compressPlus.onclick=()=>{compression=Math.min(1.0,compression+0.1);compressValue.textContent=Math.round(compression*1000);applyCompression();}
+saveBtn.onclick=()=>{if(!canvas.width)return alert("No image to save!");localStorage.setItem("savedImage",canvas.toDataURL("image/png"));alert("Image saved successfully!");}
+
+/* Download */
+downloadBtn.onclick = async () => {
+  if (!canvas.width) return alert("No image to download!");
+  const format = downloadFormat.value;
+  const targetKB = Math.round(compression * 1000); 
+  const mime = format === "png" ? "image/png" : "image/jpeg";
+
+  if (mime === "image/png") {
+    const link = document.createElement("a");
+    link.download = `edited-image.${format}`;
+    link.href = canvas.toDataURL(mime);
+    link.click();
+    return;
+  }
+
+  let quality = 0.9;
+  let dataUrl;
+  for (let i = 0; i < 10; i++) {
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+    const sizeKB = Math.ceil((dataUrl.length * 3 / 4) / 1024);
+    if (sizeKB <= targetKB || quality <= 0.1) break;
+    quality -= 0.1;
+  }
+
+  const link = document.createElement("a");
+  link.download = `edited-image.${format}`;
+  link.href = dataUrl;
+  link.click();
+};
+</script>
+</body>
+</html>

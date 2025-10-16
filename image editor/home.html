@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Editor Tools</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Poppins', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    color: white;
+    background: linear-gradient(-45deg, #f7eeee, #cebebc, lightcyan, hsl(204, 29%, 69%));
+    background-size: 400% 400%;
+    animation: gradientBG 15s ease infinite;
+  }
+
+  @keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  /* Navbar */
+  nav {
+
+    background:#bd92e8;
+    padding:15px 20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  nav .logo {
+    display: flex;
+    align-items: center;
+    gap:10px;
+  }
+  nav .logo img {
+    height:40px;
+    width:40px;
+    border-radius:5px;
+  }
+  nav h1 { font-size:1.5em; color:white; }
+  nav ul { list-style:none; display:flex; gap:20px; }
+  nav ul li a { color:white; text-decoration:none; font-weight:500; cursor:pointer; }
+  nav ul li a:hover { text-decoration:underline; }
+
+  /* Hero */
+  .hero {
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    padding:40px 20px;
+    backdrop-filter: blur(5px);
+    background: rgba(0,0,0,0.3);
+    border-radius: 15px;
+    margin: 20px;
+  }
+  .hero h2 {
+    font-size:3em;
+    color:hsl(84, 89%, 33%);
+    margin-bottom:15px;
+    animation:textFade 3s infinite alternate;
+  }
+  .hero p {
+    font-size: 1.2em;
+    color: #085cb1;
+    margin-bottom: 20px;
+    max-width: 600px;
+    line-height: 1.5;
+    animation:textFade 3s infinite alternate;
+  }
+  @keyframes textFade {
+    0% {opacity:0;}
+    50% {opacity:1;}
+    100% {opacity:0;}
+  }
+
+  .btn {
+    padding:12px 30px;
+    font-size:1em;
+    font-weight:bold;
+    color:white;
+    background: linear-gradient(to right, #e74c3c, #f1c40f);
+    border:none;
+    border-radius:30px;
+    cursor:pointer;
+    transition:0.3s;
+    margin-top:20px;
+  }
+  .btn:hover { background: linear-gradient(to right, #f1c40f, #e74c3c); }
+
+  /* Modal */
+  .modal {
+    display: none; 
+    position: fixed; 
+    z-index: 10; 
+    left: 0; top: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7);
+    justify-content: center; align-items: center;
+  }
+  .modal-content {
+    background: rgba(0,0,0,0.9);
+    padding: 30px;
+    border-radius: 10px;
+    width: 300px;
+    text-align: center;
+    position: relative;
+  }
+  .modal-content input {
+    width: 90%;
+    padding:10px;
+    margin-bottom:10px;
+    border:none;
+    border-radius:5px;
+  }
+  .modal-content button {
+    width: 50%;
+    padding:10px;
+    border:none;
+    border-radius:20px;
+    background:#1abc9c;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+  }
+  .close {
+    position:absolute;
+    top:10px;
+    right:15px;
+    font-size:1.5em;
+    cursor:pointer;
+    color:white;
+  }
+
+  /* Welcome message */
+  #welcome { margin-top:20px; font-size:1.2em; color:#dfe446; }
+
+  /* Footer */
+  footer {
+    background:#bd92e8 ;
+    text-align:center;
+    padding:15px 20px;
+    font-size:0.9em;
+  }
+  .social-icons { margin-top:5px; }
+  .social-icons a {
+    color:white;
+    margin:0 10px;
+    text-decoration:none;
+    font-size:1.2em;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav>
+    <div class="logo">
+      <img src="images/download.png" alt="Logo">
+      <h1>Image Editor</h1>
+    </div>
+    <ul>
+      <li><a href="home.html">Home</a></li>
+      <li><a href="editor.html" id="editorNav">Editor</a></li>
+      <li><a id="signupNav">Signup</a></li>
+      <li><a id="loginNav">Login</a></li>
+      <li><a href="#" id="logoutNav" style="display:none;">Logout</a></li>
+    </ul>
+  </nav>
+
+  <!-- Hero Section -->
+  <div class="hero">
+    <h2>Image Editor Tools</h2>
+    <p>Edit, enhance, and transform your images effortlessly with our powerful online editor.</p>
+    <button class="btn" id="startBtn">START EDITING</button>
+    <div id="welcome"></div>
+  </div>
+
+  <!-- Signup Modal -->
+  <div class="modal" id="signupModal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('signupModal')">&times;</span>
+      <h3>Signup</h3>
+      <input type="text" id="signupUser" placeholder="Username">
+      <input type="password" id="signupPass" placeholder="Password">
+      <button onclick="signup()">Sign Up</button>
+    </div>
+  </div>
+
+  <!-- Login Modal -->
+  <div class="modal" id="loginModal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('loginModal')">&times;</span>
+      <h3>Login</h3>
+      <input type="text" id="loginUser" placeholder="Username">
+      <input type="password" id="loginPass" placeholder="Password">
+      <button onclick="login()">Login</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    &copy; 2025 Image Editor Tools. All rights reserved.
+    <div class="social-icons">
+      <a href="#" target="_blank">🌐</a>
+      <a href="#" target="_blank">🐦</a>
+      <a href="#" target="_blank">📘</a>
+      <a href="#" target="_blank">📸</a>
+    </div>
+  </footer>
+
+<script>
+  let users = {};
+
+  document.getElementById('signupNav').addEventListener('click', () => {
+    document.getElementById('signupModal').style.display = 'flex';
+  });
+  document.getElementById('loginNav').addEventListener('click', () => {
+    document.getElementById('loginModal').style.display = 'flex';
+  });
+
+  function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+  }
+
+  function signup() {
+    const username = document.getElementById('signupUser').value;
+    const password = document.getElementById('signupPass').value;
+    if(username && password) {
+      users[username] = password;
+      alert('Signup successful! You can login now.');
+      closeModal('signupModal');
+      document.getElementById('signupUser').value = '';
+      document.getElementById('signupPass').value = '';
+    } else {
+      alert('Enter username and password.');
+    }
+  }
+
+  function login() {
+    const username = document.getElementById('loginUser').value;
+    const password = document.getElementById('loginPass').value;
+    if(users[username] && users[username] === password) {
+      document.getElementById('welcome').textContent = `Welcome, ${username}!`;
+      closeModal('loginModal');
+      document.getElementById('logoutNav').style.display = 'inline-block';
+      document.getElementById('loginNav').style.display = 'none';
+      document.getElementById('signupNav').style.display = 'none';
+    } else {
+      alert('Invalid username or password!');
+    }
+  }
+
+  function logout() {
+    document.getElementById('welcome').textContent = '';
+    document.getElementById('logoutNav').style.display = 'none';
+    document.getElementById('loginNav').style.display = 'inline-block';
+    document.getElementById('signupNav').style.display = 'inline-block';
+  }
+
+  document.getElementById('logoutNav').addEventListener('click', logout);
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    window.location.href = 'editor.html';
+  });
+  document.getElementById('editorNav').addEventListener('click', () => {
+    window.location.href = 'editor.html';
+  });
+
+  window.onclick = function(event) {
+    if(event.target.classList.contains('modal')) {
+      event.target.style.display = 'none';
+    }
+  }
+</script>
+
+</body>
+</html>
